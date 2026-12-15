@@ -1,0 +1,14 @@
+{
+  "name": "signalmap-explorer",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs"
+  },
+  "dependencies": {
+    "react": "19.0.0",
+    "react-dom": "19.0.0",
+    "leaflet": "1.9.4",
+    "esbuild": "0.27.3"
+  }
+}
