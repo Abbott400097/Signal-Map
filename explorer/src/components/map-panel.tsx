@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { BuildingSummary } from "@/lib/types";
 import { SearchPanel } from "./search-panel";
 import { CampusMap } from "./campus-map";
+import { calendarHome, readCalendar } from "@/lib/unc-feed";
 import {
   campusDay,
   campusTime,
@@ -55,22 +56,12 @@ export function MapPanel({ initialBuildings: buildings }: { initialBuildings: Bu
       pending = controller;
       attemptedAt = Date.now();
       const timeout = setTimeout(() => controller.abort(), 15000);
-      const params = new URLSearchParams({
-        from: new Date(attemptedAt).toISOString(),
-        to: new Date(attemptedAt + 72 * 3600000).toISOString(),
-      });
       let delay = REFRESH_MS;
       try {
-        const response = await fetch("/api/events?" + params, {
-          signal: controller.signal,
-          cache: "no-store",
-        });
-        if (!response.ok) throw Error("Feed unavailable");
-        const payload = await response.json();
-        if (!Array.isArray(payload.items)) throw Error("Expected events");
+        const items = await readCalendar(buildings, controller.signal);
         if (!disposed) {
           const checkedAt = Date.now();
-          setFeed({ status: "ready", items: payload.items, now: checkedAt, checkedAt });
+          setFeed({ status: "ready", items, now: checkedAt, checkedAt });
         }
         retryMs = FIRST_RETRY_MS;
       } catch {
@@ -103,7 +94,7 @@ export function MapPanel({ initialBuildings: buildings }: { initialBuildings: Bu
       window.removeEventListener("online", resume);
       document.removeEventListener("visibilitychange", resume);
     };
-  }, [revision]);
+  }, [revision, buildings]);
   useEffect(() => {
     const timer = setInterval(() => setFeed((f) => ({ ...f, now: Date.now() })), 60000);
     return () => clearInterval(timer);
@@ -255,6 +246,7 @@ export function MapPanel({ initialBuildings: buildings }: { initialBuildings: Bu
                 )}
                 {detail.description && <p className="description">{detail.description}</p>}
                 {detail.organizer && <p className="organizer">Hosted by {detail.organizer}</p>}
+                {detail.sourceUrl && <p><a href={detail.sourceUrl} target="_blank" rel="noreferrer">Official event page</a></p>}
                 {active ? (
                   <button type="button" className="venue-link" onClick={() => choose(active)}>
                     Schedule at {active.name}
@@ -322,7 +314,7 @@ export function MapPanel({ initialBuildings: buildings }: { initialBuildings: Bu
           <div className="feed-check">
             {feed.checkedAt ? (
               <>
-                <span>Feed checked {campusTime(new Date(feed.checkedAt).toISOString())} ET · <a href="https://hdmap.live/" target="_blank" rel="noreferrer">Data source</a></span>
+                <span>Feed checked {campusTime(new Date(feed.checkedAt).toISOString())} ET · <a href={calendarHome} target="_blank" rel="noreferrer">UNC Calendar</a></span>
                 {feed.refreshFailed && <span role="status"> · Showing the last available schedule</span>}
                 <button type="button" onClick={() => reload((r) => r + 1)}>Refresh</button>
               </>

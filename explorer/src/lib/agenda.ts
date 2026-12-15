@@ -9,6 +9,7 @@ export type CampusEvent = {
   description: string | null;
   organizer: string | null;
   isCLE: boolean;
+  sourceUrl?: string | null;
 };
 export type WindowKey = "all" | "now" | "today";
 const eastern = { timeZone: "America/New_York" };
